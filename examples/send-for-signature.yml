@@ -1,0 +1,39 @@
+# Send the offer letter in this repository for signature when it changes on main, wait for the signature, and keep the
+# signed copy as an artifact of the run. Store your key in Settings, Secrets and variables, Actions as ZUVOSIGN_API_KEY.
+# Start with a test key (zs_test_): nothing reaches real people, and an address with +sign before the @ signs by itself.
+name: Send the offer letter for signature
+
+on:
+  push:
+    branches: [main]
+    paths: [contracts/offer-letter.pdf]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: zuvosign
+        uses: zuvosign/send-for-signature@v1
+        with:
+          api-key: ${{ secrets.ZUVOSIGN_API_KEY }}
+          files: contracts/offer-letter.pdf
+          title: Offer letter for Lena Ortiz
+          message: Please read and sign the offer letter. Thank you.
+          signers: |
+            Lena Ortiz <lena.ortiz+sign@example.com>
+          wait: true
+          timeout-minutes: 60
+      - name: Show the result
+        env:
+          ENVELOPE_ID: ${{ steps.zuvosign.outputs.envelope-id }}
+          STATUS: ${{ steps.zuvosign.outputs.status }}
+          SHA256: ${{ steps.zuvosign.outputs.sha256 }}
+        run: echo "Envelope $ENVELOPE_ID is $STATUS. Signed file SHA-256 $SHA256"

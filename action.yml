@@ -1,0 +1,134 @@
+name: ZuvoSign send for signature
+description: Send a PDF from your workflow for e-signature, wait for the signatures if you like, and keep the signed copy as an artifact.
+author: ZuvoSign
+branding:
+  icon: edit-3
+  color: blue
+
+inputs:
+  api-key:
+    description: Your ZuvoSign API key, from a repository secret. A test key (zs_test_) sends nothing to real people.
+    required: true
+  files:
+    description: The PDF to send, as a path in your workspace. Several files go one per line (at most 10, 50 MB each).
+    required: true
+  signers:
+    description: 'The people who sign, one per line, as Name <name@example.com>. At most 12 with placement last-page (10 on a US Letter page).'
+    required: true
+  title:
+    description: The title people see in their invitation. Default the first file's name.
+    required: false
+    default: ''
+  message:
+    description: A short message shown in the invitation (at most 2000 characters).
+    required: false
+    default: ''
+  placement:
+    description: 'last-page puts one signature box and the date for each signer at the bottom of the last page. form-fields gives the PDF''s own form fields to the one signer.'
+    required: false
+    default: last-page
+  sequential:
+    description: true sends to one signer after another, in the order of the lines. false sends to everyone at once.
+    required: false
+    default: 'false'
+  expires-in-days:
+    description: Days until the request expires (1 to 365). Empty or 0 uses your account's default.
+    required: false
+    default: '0'
+  external-id:
+    description: Your own reference, to find the request later through the API (at most 100 characters).
+    required: false
+    default: ''
+  wait:
+    description: true waits until everyone has signed, then downloads the signed copy. false sends and ends the step.
+    required: false
+    default: 'false'
+  timeout-minutes:
+    description: How long to wait for the signatures when wait is true (1 to 360). Keep it under your job's own time limit.
+    required: false
+    default: '60'
+  poll-seconds:
+    description: How often to check while waiting (10 to 600 seconds).
+    required: false
+    default: '30'
+  fail-on-timeout:
+    description: true fails the step when the wait ends before everyone signed. false only warns; the request stays open either way.
+    required: false
+    default: 'true'
+  download:
+    description: 'What to keep when the request is completed: signed (the signed PDF, or a zip of them when there are several files), zip, audit_trail or none.'
+    required: false
+    default: signed
+  upload-artifact:
+    description: true uploads the downloaded file as a workflow artifact.
+    required: false
+    default: 'true'
+  artifact-name:
+    description: The artifact's name.
+    required: false
+    default: zuvosign-signed
+  artifact-retention-days:
+    description: Days the artifact is kept (1 to 90). 0 uses your repository's setting.
+    required: false
+    default: '0'
+  live:
+    description: Must be true to use a live key (zs_live_), so a copied workflow never emails real people by mistake.
+    required: false
+    default: 'false'
+  base-url:
+    description: The API address. Change it only for a local test server.
+    required: false
+    default: https://api.zuvosign.com
+
+outputs:
+  envelope-id:
+    description: The id of the signature request (env_...).
+    value: ${{ steps.send.outputs.envelope-id }}
+  status:
+    description: 'The request''s status when the step ended: sent, completed, declined, voided or expired.'
+    value: ${{ steps.send.outputs.status }}
+  mode:
+    description: test or live.
+    value: ${{ steps.send.outputs.mode }}
+  signed-file:
+    description: The path of the downloaded file on the runner, empty when nothing was downloaded.
+    value: ${{ steps.send.outputs.signed-file }}
+  sha256:
+    description: The SHA-256 of the downloaded file.
+    value: ${{ steps.send.outputs.sha256 }}
+  artifact-id:
+    description: The id of the uploaded artifact.
+    value: ${{ steps.upload.outputs.artifact-id }}
+
+runs:
+  using: composite
+  steps:
+    # Every input reaches the script through the environment, never inside the command line itself.
+    - id: send
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/src/main.mjs"
+      env:
+        ZS_API_KEY: ${{ inputs.api-key }}
+        ZS_FILES: ${{ inputs.files }}
+        ZS_SIGNERS: ${{ inputs.signers }}
+        ZS_TITLE: ${{ inputs.title }}
+        ZS_MESSAGE: ${{ inputs.message }}
+        ZS_PLACEMENT: ${{ inputs.placement }}
+        ZS_SEQUENTIAL: ${{ inputs.sequential }}
+        ZS_EXPIRES_IN_DAYS: ${{ inputs.expires-in-days }}
+        ZS_EXTERNAL_ID: ${{ inputs.external-id }}
+        ZS_WAIT: ${{ inputs.wait }}
+        ZS_TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}
+        ZS_POLL_SECONDS: ${{ inputs.poll-seconds }}
+        ZS_FAIL_ON_TIMEOUT: ${{ inputs.fail-on-timeout }}
+        ZS_DOWNLOAD: ${{ inputs.download }}
+        ZS_LIVE: ${{ inputs.live }}
+        ZS_BASE_URL: ${{ inputs.base-url }}
+    - id: upload
+      if: ${{ inputs.upload-artifact == 'true' && steps.send.outputs.signed-file != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.send.outputs.signed-file }}
+        retention-days: ${{ inputs.artifact-retention-days }}
+        if-no-files-found: error
