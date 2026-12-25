@@ -21,7 +21,7 @@ A full workflow is in [examples/send-for-signature.yml](examples/send-for-signat
 
 ## Before you start
 
-1. Make a ZuvoSign account and an API key in Developers, API keys. Start with a test key (`zs_test_`): test mode
+1. Make a ZuvoSign account and an API key in Developers, API keys, with the read, files, write and send permissions. Start with a test key (`zs_test_`): test mode
    sends no mail to real people, and an address with `+sign` before the `@` (for example
    `lena.ortiz+sign@example.com`) signs by itself a moment later, so you can try the whole flow.
 2. In your repository, open Settings, Secrets and variables, Actions, and add the key as `ZUVOSIGN_API_KEY`.
