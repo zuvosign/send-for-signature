@@ -243,7 +243,9 @@ test("inputs: live keys need live: true, paths stay in the workspace, addresses 
   assert.throws(() => readInputs({ ...env, ZS_FILES: "../../etc/passwd" }), /outside the workspace/);
   assert.throws(() => readInputs({ ...env, ZS_FILES: "/etc/hostname" }), /outside the workspace/);
   assert.throws(() => readInputs({ ...env, ZS_FILES: "contracts/missing.pdf" }), /was not found/);
-  fs.symlinkSync("/etc/hostname", path.join(dir, "contracts", "sneaky.pdf"));
+  const elsewhere = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "zs-outside-")), "secret.pdf");
+  fs.writeFileSync(elsewhere, "not yours");
+  fs.symlinkSync(elsewhere, path.join(dir, "contracts", "sneaky.pdf"));
   assert.throws(() => readInputs({ ...env, ZS_FILES: "contracts/sneaky.pdf" }), /links to a file outside the workspace/);
   assert.throws(() => readInputs({ ...env, ZS_FILES: "contracts" }), /not a file/);
   assert.throws(() => readInputs({ ...env, ZS_FILES: "out.txt" }), /is empty/);

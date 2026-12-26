@@ -143,7 +143,7 @@ export function client({ baseUrl, apiKey, fetchImpl = globalThis.fetch, sleep = 
     const headers = { Authorization: `Bearer ${apiKey}`, "User-Agent": `zuvosign-github-action/${VERSION}`, Accept: raw ? "*/*" : "application/json" };
     const write = method !== "GET";
     // The same key on every retry of this call.
-    if (write) headers["Idempotency-Key"] = runKey ? `gha-${runKey}-${++writes}` : crypto.randomUUID();
+    if (write) headers["Idempotency-Key"] = runKey ? `gha-${runKey}-${++writes}` : randomUUID();
     let body;
     if (json !== undefined) {
       headers["Content-Type"] = "application/json";
